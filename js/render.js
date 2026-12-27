@@ -1,0 +1,70 @@
+// Читає data/*.json і будує меню та картки. Тексти правляться тільки в data/.
+(async function () {
+  const content = document.getElementById('content');
+  const nav = document.getElementById('nav');
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const load = async name => {
+    const res = await fetch(`data/${name}.json`, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`data/${name}.json: ${res.status}`);
+    return res.json();
+  };
+
+  let sources;
+  const pages = s => [...s.matchAll(/([RU])(\d+)(?:-(\d+))?/g)].flatMap(([, d, a, b]) =>
+    Array.from({ length: (b || a) - a + 1 }, (_, i) => [d, Number(a) + i]));
+  const link = (d, p) => {
+    const src = sources[d], text = `${src.label}·${p}`, cls = `ref ${d.toLowerCase()}`;
+    const title = esc(`${src.name}, с. ${p}`);
+    return src.url
+      ? `<a class="${cls}" href="${esc(src.url)}#page=${p + src.pageOffset}" target="_blank" rel="noopener" title="${title}">${text}</a>`
+      : `<span class="${cls} off" title="${title}">${text}</span>`;
+  };
+  // **жирний** та посилання виду (R22, R44) всередині тексту
+  const md = s => esc(s)
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/\s*\(((?:[RU]\d+(?:,\s*)?)+)(\s+і моя порада)?\)/g, (_, list, own) =>
+      ` <span class="inl">${pages(list).map(x => link(...x)).join(' ')}</span>` +
+      (own ? ' <span class="own">+ моя порада</span>' : ''));
+
+  const tags = { how: 'Інструкція', info: 'Довідка', err: 'Помилка' };
+  const card = e => {
+    let body;
+    if (e.k === 'term') body = `<p>${md(e.what)}</p><p class="why"><b>Навіщо:</b> ${md(e.why)}</p>`;
+    else {
+      const list = e.k === 'how' ? 'ol' : 'ul';
+      body = `<${list}>${(e.steps || e.items).map(x => `<li>${md(x)}</li>`).join('')}</${list}>`;
+    }
+    if (e.note) body += `<p class="note">${md(e.note)}</p>`;
+    return `<article class="card ${e.k}" data-kw="${esc(e.kw)}"><div class="tag">${esc(tags[e.k] || e.cat)}</div>` +
+      `<h3>${esc(e.t)}</h3>${body}<div class="refs"><span>Сторінки:</span> ${pages(e.refs).map(x => link(...x)).join(' ')}</div></article>`;
+  };
+
+  try {
+    const meta = await load('meta');
+    sources = meta.sources;
+    const sections = await Promise.all(meta.sections.map(load));
+    let html = '', menu = '';
+    for (const s of sections) {
+      menu += `<a href="#${s.id}" data-s="${s.id}">${esc(s.title)}<span class="cnt">${s.entries.length}</span></a>`;
+      let cat;
+      html += `<section id="${s.id}"><h2>${esc(s.title)}</h2><p class="intro">${esc(s.intro)}</p>`;
+      for (const e of s.entries) {
+        if (e.cat && e.cat !== cat) { cat = e.cat; html += `<h4 class="cat">${esc(cat)}</h4>`; }
+        html += card(e);
+      }
+      html += '</section>';
+    }
+    menu += '<a href="#index" data-s="index">Покажчик сторінок</a>';
+    html += '<section id="index"><h2>Покажчик сторінок</h2><p class="intro">Розділи обох документів, що стосуються Qu-16.</p>';
+    for (const group of meta.index) {
+      const rows = group.items.map(([title, p]) => `<li class="row">${link(group.source, p)} <span>${esc(title)}</span></li>`).join('');
+      html += `<article class="card idx" data-kw="покажчик зміст розділ сторінка"><h3>${esc(group.title)}</h3><ul class="index">${rows}</ul></article>`;
+    }
+    nav.innerHTML = menu;
+    content.innerHTML = html + '</section>';
+    window.initApp();
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  } catch (err) {
+    content.innerHTML = `<p class="load-error">Не вдалося завантажити дані (${esc(err.message)}). Якщо відкрили файл з диска, запустіть локальний сервер: <code>python3 -m http.server</code>.</p>`;
+  }
+})();

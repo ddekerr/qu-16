@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Qu-16: довідник</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+ <div class="bar">
+  <button id="menu" aria-label="Меню розділів">☰</button>
+  <div class="brand">Allen &amp; Heath Qu-16</div>
+  <input id="q" type="search" placeholder="Пошук: Aux, Gain, фантомне…" aria-label="Пошук по довіднику" autocomplete="off">
+ </div>
+ <div class="chips">
+  <button data-q="aux">Aux</button><button data-q="gain">Gain</button><button data-q="фантомне живлення">48V</button><button data-q="немає звуку">Немає звуку</button><button data-q="фідбек">Фідбек</button><button data-q="сцени">Сцени</button><button data-q="реверб">Реверб</button>
+  <span id="status" role="status"></span>
+ </div>
+</header>
+<div class="wrap">
+<nav id="nav" aria-label="Розділи"></nav>
+<main>
+<div class="card legend" id="legend">
+<b>Як читати посилання.</b> <span class="ref r">Д·31</span> = Reference Guide (V1.9), сторінка 31. <span class="ref u">П·16</span> = Посібник Qu-16 (V1.2), сторінка 16.
+Посилання на Д відкриває офіційний PDF на allen-heath.com. Для П номер сторінки дано без посилання (у PDF додайте 1). На телефоні перехід на сторінку може не спрацювати: відкрийте номер вручну.<br>
+<b>Прошивка.</b> Текст орієнтований на V1.9. Версію свого пульта подивіться на екрані <b>Home</b>: на V1.2 частини функцій немає (права користувачів, фільтри окремих сцен, Windows, перепатч dSNAKE).<br><b>Що з інструкцій, а що ні.</b> Кроки та цифри взяті з указаних сторінок (переказ, не дослівно). Прості пояснення «навіщо», пошукові синоніми та позначки «моя порада» додані мною для новачка.
+</div>
+<div id="content"><p class="intro">Завантаження…</p></div>
+<div id="empty" class="hide">Нічого не знайдено. Спробуйте коротше слово або англійську назву кнопки.</div>
+</main>
+</div>
+<button id="up" aria-label="Нагору">↑</button>
+<script src="js/render.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
