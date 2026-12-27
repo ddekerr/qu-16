@@ -34,6 +34,8 @@
       const list = e.k === 'how' ? 'ol' : 'ul';
       body = `<${list}>${(e.steps || e.items).map(x => `<li>${md(x)}</li>`).join('')}</${list}>`;
     }
+    if (e.why) body += `<p class="why"><b>Навіщо:</b> ${md(e.why)}</p>`;
+    if (e.when) body += `<p class="when"><b>Коли використовувати:</b> ${md(e.when)}</p>`;
     if (e.note) body += `<p class="note">${md(e.note)}</p>`;
     return `<article class="card ${e.k}" data-kw="${esc(e.kw)}"><div class="tag">${esc(tags[e.k] || e.cat)}</div>` +
       `<h3>${esc(e.t)}</h3>${body}<div class="refs"><span>Сторінки:</span> ${pages(e.refs).map(x => link(...x)).join(' ')}</div></article>`;
