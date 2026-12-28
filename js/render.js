@@ -33,7 +33,7 @@
       const list = e.k === 'how' ? 'ol' : 'ul';
       body = `<${list}>${(e.steps || e.items).map(x => `<li>${md(x)}</li>`).join('')}</${list}>`;
     }
-    if (e.why) body += `<p class="why"><b>Навіщо:</b> ${md(e.why)}</p>`;
+    if (e.why && e.k !== 'term') body += `<p class="why"><b>Навіщо:</b> ${md(e.why)}</p>`;
     if (e.when) body += `<p class="when"><b>Коли використовувати:</b> ${md(e.when)}</p>`;
     if (e.note) body += `<p class="note">${md(e.note)}</p>`;
     const inText = (e.steps || e.items || []).join(' ').match(inline) || [];

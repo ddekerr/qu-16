@@ -33,7 +33,9 @@ h4.cat{margin:22px 0 4px;color:var(--amber);font-size:19px}
 ol,ul{padding-left:24px;margin:6px 0}
 li{margin:5px 0}
 b{color:#fff}
-.why,.when{margin:9px 0 0;padding:9px 12px;border-radius:8px;background:#1d2830;font-size:16.5px}\n.when{background:#20291f}\n.why b{color:var(--blue)}.when b{color:var(--green)}
+.why,.when{margin:9px 0 0;padding:9px 12px;border-radius:8px;background:#1d2830;font-size:16.5px}
+.when{background:#20291f}
+.why b{color:var(--blue)}.when b{color:var(--green)}
 .note{background:#2a2416;border-radius:8px;padding:9px 12px;font-size:16.5px}
 .refs{margin-top:10px;font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ref{display:inline-block;font-size:13.5px;line-height:1;padding:5px 8px;border-radius:7px;border:1px solid var(--line);text-decoration:none;white-space:nowrap}
