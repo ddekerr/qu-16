@@ -46,3 +46,8 @@ python3 -m http.server 8000
 4. Зачекайте кілька хвилин. Сайт буде на https://ddekerr.github.io/qu-16/
 
 Далі кожен push у `main` оновлює сайт автоматично. Статус видно у вкладці **Actions**. Файл `.nojekyll` вимикає обробку Jekyll.
+
+## Картинки
+
+Ілюстрації в `img/` вирізані з Qu Series Reference Guide AP9372 iss.10, © Allen & Heath.
+Картка підключає їх полем `figs` у `data/*.json`: `src`, `w`, `h`, `page`, `cap`.

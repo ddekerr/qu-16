@@ -45,6 +45,12 @@
       .replace(inline, (_, list, own) => (own ? ' <span class="own">+ моя порада</span>' : ''));
   };
 
+  // Картинки з посібника: згорнуті, вантажаться лише після відкриття
+  const figures = figs => !figs?.length ? '' :
+    `<details class="figs"><summary>Картинки з посібника (${figs.length})</summary>` + figs.map(f =>
+      `<figure><a href="${esc(f.src)}" target="_blank" rel="noopener"><img src="${esc(f.src)}" width="${f.w}" height="${f.h}" loading="lazy" alt="${esc(f.cap)}"></a>` +
+      `<figcaption>${esc(f.cap)} · Reference Guide, с. ${f.page}</figcaption></figure>`).join('') + '</details>';
+
   const tags = { how: 'Інструкція', info: 'Довідка', err: 'Помилка' };
   const card = e => {
     seen = new Set(e.k === 'term' ? [e.t] : []);
@@ -57,6 +63,7 @@
     if (e.why && e.k !== 'term') body += `<p class="why"><b>Навіщо:</b> ${md(e.why)}</p>`;
     if (e.when) body += `<p class="when"><b>Коли використовувати:</b> ${md(e.when)}</p>`;
     if (e.note) body += `<p class="note">${md(e.note)}</p>`;
+    body += figures(e.figs);
     const inText = (e.steps || e.items || []).join(' ').match(inline) || [];
     return `<article class="card ${e.k}" data-kw="${esc(e.kw)}"><div class="tag">${esc(tags[e.k] || e.cat)}</div>` +
       `<h3>${esc(e.t)}</h3>${body}<div class="refs"><span>Сторінки:</span> ${sheets([e.refs, ...inText].join(' '))}</div></article>`;

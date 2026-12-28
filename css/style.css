@@ -64,3 +64,10 @@ mark{background:var(--amber);color:#111;border-radius:3px}
 .term-tip{border-bottom:1px dashed var(--blue);cursor:help}
 .term-tip:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:2px}
 #tipbox{position:fixed;z-index:50;box-sizing:border-box;width:max-content;max-width:min(320px,calc(100vw - 16px));padding:9px 11px;border:1px solid #465365;border-radius:8px;background:#090d12;color:var(--text);box-shadow:0 6px 22px #0009;font-size:14px;line-height:1.4;pointer-events:none}
+
+/* Акордеон із картинками */
+.figs{margin-top:10px;border:1px solid var(--line);border-radius:8px}
+.figs summary{cursor:pointer;padding:10px 12px;color:var(--blue);font-size:16.5px}
+.figs figure{margin:0;padding:0 12px 14px;text-align:center}
+.figs img{max-width:100%;height:auto;max-height:70vh;width:auto;background:#fff;border-radius:6px}
+.figs figcaption{margin-top:5px;font-size:14px;color:var(--mut)}
