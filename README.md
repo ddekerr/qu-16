@@ -11,6 +11,9 @@ index.html       розмітка сторінки
 css/style.css    вигляд
 js/render.js     читає data/ і будує картки
 js/app.js        пошук і меню
+js/learn.js      режим «Навчання з нуля»
+css/learn.css    вигляд режиму навчання
+data/lessons/    index.json (модулі та уроки), m0.json… (тексти уроків)
 data/meta.json   порядок розділів, джерела, покажчик сторінок
 data/*.json      тексти: один файл на розділ
 ```
@@ -37,6 +40,12 @@ python3 -m http.server 8000
 - Посилання всередині тексту: `(R22, R44)`.
 
 На сторінці показуються лише номери `R` (вони ведуть на PDF з `data/meta.json` → `sources.R.url`); `U` зберігаються в даних для довідки.
+
+## Уроки
+
+`data/lessons/index.json` містить усі модулі. Модуль стає доступним, коли в нього є поле `file`, а у відповідному `data/lessons/<file>.json` описані уроки: `goal`, `situation`, `explain`, `terms`, `flow`, `steps`, `after`, `figs`, `practice` (`console`, `paper`, `answer`), `mistakes`, `quiz`, `summary`, `refs`, `cards`.
+
+`cards` — це пари `{ "s": "розділ", "t": "назва картки" }`. Вони дають посилання в обидва боки, тому після перейменування картки виправте й урок.
 
 ## Деплой на GitHub Pages
 

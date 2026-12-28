@@ -52,7 +52,10 @@
       `<figcaption>${esc(f.cap)} · Reference Guide, с. ${f.page}</figcaption></figure>`).join('') + '</details>';
 
   const tags = { how: 'Інструкція', info: 'Довідка', err: 'Помилка' };
-  const card = e => {
+  // стала адреса картки: розділ + назва (для посилань «урок ↔ картка»)
+  const cardId = (section, title) => `c-${section}-` + title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+
+  const card = (e, section) => {
     seen = new Set(e.k === 'term' ? [e.t] : []);
     let body;
     if (e.k === 'term') body = `<p>${md(e.what, false)}</p><p class="why"><b>Навіщо:</b> ${md(e.why, false)}</p>`;
@@ -65,7 +68,7 @@
     if (e.note) body += `<p class="note">${md(e.note)}</p>`;
     body += figures(e.figs);
     const inText = (e.steps || e.items || []).join(' ').match(inline) || [];
-    return `<article class="card ${e.k}" data-kw="${esc(e.kw)}"><div class="tag">${esc(tags[e.k] || e.cat)}</div>` +
+    return `<article class="card ${e.k}" id="${esc(cardId(section, e.t))}" data-kw="${esc(e.kw)}"><div class="tag">${esc(tags[e.k] || e.cat)}</div>` +
       `<h3>${esc(e.t)}</h3>${body}<div class="refs"><span>Сторінки:</span> ${sheets([e.refs, ...inText].join(' '))}</div></article>`;
   };
 
@@ -76,6 +79,7 @@
     box.setAttribute('role', 'tooltip');
     box.hidden = true;
     document.body.appendChild(box);
+    const main = document.querySelector('main');
     let current = null, pinned = false;
     const hide = () => {
       if (!current) return;
@@ -107,18 +111,18 @@
       show(el);
       pinned = true;
     });
-    content.addEventListener('pointerover', e => {
+    main.addEventListener('pointerover', e => {
       const el = termOf(e);
       if (el && e.pointerType === 'mouse' && !pinned) show(el);
     });
-    content.addEventListener('pointerout', e => {
+    main.addEventListener('pointerout', e => {
       if (termOf(e) && e.pointerType === 'mouse' && !pinned) hide();
     });
-    content.addEventListener('focusin', e => {
+    main.addEventListener('focusin', e => {
       const el = termOf(e);
       if (el && el.matches(':focus-visible')) show(el);
     });
-    content.addEventListener('focusout', hide);
+    main.addEventListener('focusout', hide);
     document.addEventListener('keydown', e => {
       const el = termOf(e);
       if (e.key === 'Escape') hide();
@@ -146,7 +150,7 @@
       html += `<section id="${s.id}"><h2>${esc(s.title)}</h2><p class="intro">${esc(s.intro)}</p>`;
       for (const e of s.entries) {
         if (e.cat && e.cat !== cat) { cat = e.cat; html += `<h4 class="cat">${esc(cat)}</h4>`; }
-        html += card(e);
+        html += card(e, s.id);
       }
       html += '</section>';
     }
@@ -160,7 +164,8 @@
     content.innerHTML = html + '</section>';
     setupTips();
     window.initApp();
-    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    window.qu = { esc, md, figures, sheets, cardId, load, newScope: () => { seen = new Set(); } };
+    await window.initLearn(); // він же прокручує до адреси з #
   } catch (err) {
     content.innerHTML = `<p class="load-error">Не вдалося завантажити дані (${esc(err.message)}). Якщо відкрили файл з диска, запустіть локальний сервер: <code>python3 -m http.server</code>.</p>`;
   }
