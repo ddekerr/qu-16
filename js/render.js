@@ -23,18 +23,21 @@
   // **жирний**; посилання всередині тексту переносяться в підпис картки
   let termTips = [];
   const reEsc = s => s.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&');
+  let seen = new Set(); // терміни, вже підкреслені в поточній картці
   const md = (s, withTips = true) => {
     let text = esc(s);
     if (withTips && termTips.length) {
+      // (?!-\p{L}): не підказувати частину складеного слова, як «Mute-групи»
       const pattern = new RegExp(
-        '(^|[^\\p{L}\\p{N}_])(' + termTips.map(x => reEsc(x.t)).join('|') + ')(?=$|[^\\p{L}\\p{N}_])',
+        '(^|[^\\p{L}\\p{N}_])(' + termTips.map(x => reEsc(x.t)).join('|') + ')(?!-\\p{L})(?=$|[^\\p{L}\\p{N}_])',
         'giu'
       );
       text = text.replace(pattern, (match, prefix, term) => {
         const item = termTips.find(x => x.t.toLocaleLowerCase() === term.toLocaleLowerCase());
-        if (!item) return match;
+        if (!item || seen.has(item.t)) return match;
+        seen.add(item.t);
         const tip = esc([item.what, item.why].filter(Boolean).join(' '));
-        return prefix + '<span class="term-tip" tabindex="0" role="button" aria-haspopup="true" aria-expanded="false" aria-label="' + tip + '" data-tip="' + tip + '">' + term + '</span>';
+        return prefix + '<span class="term-tip" tabindex="0" role="button" aria-expanded="false" data-tip="' + tip + '">' + term + '</span>';
       });
     }
     return text
@@ -44,6 +47,7 @@
 
   const tags = { how: 'Інструкція', info: 'Довідка', err: 'Помилка' };
   const card = e => {
+    seen = new Set(e.k === 'term' ? [e.t] : []);
     let body;
     if (e.k === 'term') body = `<p>${md(e.what, false)}</p><p class="why"><b>Навіщо:</b> ${md(e.why, false)}</p>`;
     else {
@@ -57,6 +61,69 @@
     return `<article class="card ${e.k}" data-kw="${esc(e.kw)}"><div class="tag">${esc(tags[e.k] || e.cat)}</div>` +
       `<h3>${esc(e.t)}</h3>${body}<div class="refs"><span>Сторінки:</span> ${sheets([e.refs, ...inText].join(' '))}</div></article>`;
   };
+
+  // Одна спільна підказка на всю сторінку: fixed, тому не розширює макет і не виходить за екран
+  function setupTips() {
+    const box = document.createElement('div');
+    box.id = 'tipbox';
+    box.setAttribute('role', 'tooltip');
+    box.hidden = true;
+    document.body.appendChild(box);
+    let current = null, pinned = false;
+    const hide = () => {
+      if (!current) return;
+      current.setAttribute('aria-expanded', 'false');
+      current.removeAttribute('aria-describedby');
+      current = null;
+      pinned = false;
+      box.hidden = true;
+    };
+    const show = el => {
+      if (current !== el) hide();
+      current = el;
+      el.setAttribute('aria-expanded', 'true');
+      el.setAttribute('aria-describedby', 'tipbox');
+      box.textContent = el.dataset.tip;
+      box.hidden = false;
+      const gap = 8, r = el.getBoundingClientRect();
+      const width = document.documentElement.clientWidth;
+      const left = Math.max(gap, Math.min(r.left + r.width / 2 - box.offsetWidth / 2, width - box.offsetWidth - gap));
+      const above = r.top - box.offsetHeight - gap;
+      box.style.left = left + 'px';
+      box.style.top = (above >= gap ? above : r.bottom + gap) + 'px';
+    };
+    const termOf = e => e.target.closest?.('.term-tip');
+    document.addEventListener('click', e => {
+      const el = termOf(e);
+      if (!el) return hide();
+      if (current === el && pinned) return hide();
+      show(el);
+      pinned = true;
+    });
+    content.addEventListener('pointerover', e => {
+      const el = termOf(e);
+      if (el && e.pointerType === 'mouse' && !pinned) show(el);
+    });
+    content.addEventListener('pointerout', e => {
+      if (termOf(e) && e.pointerType === 'mouse' && !pinned) hide();
+    });
+    content.addEventListener('focusin', e => {
+      const el = termOf(e);
+      if (el && el.matches(':focus-visible')) show(el);
+    });
+    content.addEventListener('focusout', hide);
+    document.addEventListener('keydown', e => {
+      const el = termOf(e);
+      if (e.key === 'Escape') hide();
+      else if (el && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        el.click();
+      }
+    });
+    window.addEventListener('scroll', hide, { passive: true });
+    window.addEventListener('resize', hide);
+    document.getElementById('q').addEventListener('input', hide);
+  }
 
   try {
     const meta = await load('meta');
@@ -84,30 +151,7 @@
     }
     nav.innerHTML = menu;
     content.innerHTML = html + '</section>';
-    const closeTips = except => content.querySelectorAll('.term-tip.is-open').forEach(el => {
-      if (el !== except) {
-        el.classList.remove('is-open');
-        el.setAttribute('aria-expanded', 'false');
-      }
-    });
-    content.addEventListener('click', e => {
-      const tip = e.target.closest('.term-tip');
-      if (!tip) return;
-      const isOpen = tip.classList.contains('is-open');
-      closeTips(tip);
-      tip.classList.toggle('is-open', !isOpen);
-      tip.setAttribute('aria-expanded', String(!isOpen));
-      e.stopPropagation();
-    });
-    document.addEventListener('click', e => {
-      if (!e.target.closest('.term-tip')) closeTips(null);
-    });
-    content.addEventListener('keydown', e => {
-      if (e.key === 'Escape') {
-        closeTips(null);
-        if (e.target.closest('.term-tip')) e.target.blur();
-      }
-    });
+    setupTips();
     window.initApp();
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   } catch (err) {
