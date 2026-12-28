@@ -20,27 +20,25 @@
   const sheets = text => [...new Set(pages(text).filter(([d]) => d === 'R').map(([, p]) => p))]
     .sort((a, b) => a - b).map(link).join(' ');
   const inline = /\s*\(((?:[RU]\d+(?:,\s*)?)+)(\s+і моя порада)?\)/g;
-  // **жирний**; посилання всередині тексту, як (R22, R44), переносяться в підпис картки
+  // **жирний**; посилання всередині тексту переносяться в підпис картки
   let termTips = [];
-  const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\  const md = s => esc(s)
-    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-    .replace(inline, (_, list, own) => (own ? ' <span class="own">+ моя порада</span>' : ''));');
+  const reEsc = s => s.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&');
   const md = (s, withTips = true) => {
     let text = esc(s);
     if (withTips && termTips.length) {
       const pattern = new RegExp(
-        `(^|[^\\p{L}\\p{N}_])(${termTips.map(x => reEsc(x.t)).join('|')})(?=$|[^\\p{L}\\p{N}_])`,
+        '(^|[^\\p{L}\\p{N}_])(' + termTips.map(x => reEsc(x.t)).join('|') + ')(?=$|[^\\p{L}\\p{N}_])',
         'giu'
       );
       text = text.replace(pattern, (match, prefix, term) => {
         const item = termTips.find(x => x.t.toLocaleLowerCase() === term.toLocaleLowerCase());
         if (!item) return match;
         const tip = esc([item.what, item.why].filter(Boolean).join(' '));
-        return `${prefix}<span class="term-tip" tabindex="0" role="button" aria-haspopup="true" aria-expanded="false" aria-label="${tip}" data-tip="${tip}">${term}</span>`;
+        return prefix + '<span class="term-tip" tabindex="0" role="button" aria-haspopup="true" aria-expanded="false" aria-label="' + tip + '" data-tip="' + tip + '">' + term + '</span>';
       });
     }
     return text
-      .replace(/\\*\\*(.+?)\\*\\*/g, '<b>$1</b>')
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
       .replace(inline, (_, list, own) => (own ? ' <span class="own">+ моя порада</span>' : ''));
   };
 
