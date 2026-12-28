@@ -12,19 +12,18 @@
   let sources;
   const pages = s => [...s.matchAll(/([RU])(\d+)(?:-(\d+))?/g)].flatMap(([, d, a, b]) =>
     Array.from({ length: (b || a) - a + 1 }, (_, i) => [d, Number(a) + i]));
-  const link = (d, p) => {
-    const src = sources[d], text = `${src.label}·${p}`, cls = `ref ${d.toLowerCase()}`;
-    const title = esc(`${src.name}, с. ${p}`);
-    return src.url
-      ? `<a class="${cls}" href="${esc(src.url)}#page=${p + src.pageOffset}" target="_blank" rel="noopener" title="${title}">${text}</a>`
-      : `<span class="${cls} off" title="${title}">${text}</span>`;
+  // На сторінці показуємо лише номери з Reference Guide (R); U лишаються в даних.
+  const link = p => {
+    const src = sources.R;
+    return `<a class="ref" href="${esc(src.url)}#page=${p + src.pageOffset}" target="_blank" rel="noopener" title="${esc(src.name)}">с. ${p}</a>`;
   };
-  // **жирний** та посилання виду (R22, R44) всередині тексту
+  const sheets = text => [...new Set(pages(text).filter(([d]) => d === 'R').map(([, p]) => p))]
+    .sort((a, b) => a - b).map(link).join(' ');
+  const inline = /\s*\(((?:[RU]\d+(?:,\s*)?)+)(\s+і моя порада)?\)/g;
+  // **жирний**; посилання всередині тексту, як (R22, R44), переносяться в підпис картки
   const md = s => esc(s)
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-    .replace(/\s*\(((?:[RU]\d+(?:,\s*)?)+)(\s+і моя порада)?\)/g, (_, list, own) =>
-      ` <span class="inl">${pages(list).map(x => link(...x)).join(' ')}</span>` +
-      (own ? ' <span class="own">+ моя порада</span>' : ''));
+    .replace(inline, (_, list, own) => (own ? ' <span class="own">+ моя порада</span>' : ''));
 
   const tags = { how: 'Інструкція', info: 'Довідка', err: 'Помилка' };
   const card = e => {
@@ -37,8 +36,9 @@
     if (e.why) body += `<p class="why"><b>Навіщо:</b> ${md(e.why)}</p>`;
     if (e.when) body += `<p class="when"><b>Коли використовувати:</b> ${md(e.when)}</p>`;
     if (e.note) body += `<p class="note">${md(e.note)}</p>`;
+    const inText = (e.steps || e.items || []).join(' ').match(inline) || [];
     return `<article class="card ${e.k}" data-kw="${esc(e.kw)}"><div class="tag">${esc(tags[e.k] || e.cat)}</div>` +
-      `<h3>${esc(e.t)}</h3>${body}<div class="refs"><span>Сторінки:</span> ${pages(e.refs).map(x => link(...x)).join(' ')}</div></article>`;
+      `<h3>${esc(e.t)}</h3>${body}<div class="refs"><span>Сторінки:</span> ${sheets([e.refs, ...inText].join(' '))}</div></article>`;
   };
 
   try {
@@ -57,10 +57,10 @@
       html += '</section>';
     }
     menu += '<a href="#index" data-s="index">Покажчик сторінок</a>';
-    html += '<section id="index"><h2>Покажчик сторінок</h2><p class="intro">Розділи обох документів, що стосуються Qu-16.</p>';
-    for (const group of meta.index) {
-      const rows = group.items.map(([title, p]) => `<li class="row">${link(group.source, p)} <span>${esc(title)}</span></li>`).join('');
-      html += `<article class="card idx" data-kw="покажчик зміст розділ сторінка"><h3>${esc(group.title)}</h3><ul class="index">${rows}</ul></article>`;
+    html += '<section id="index"><h2>Покажчик сторінок</h2><p class="intro">Розділи інструкції, що стосуються Qu-16.</p>';
+    for (const group of meta.index.filter(g => g.source === 'R')) {
+      const rows = group.items.map(([title, p]) => `<li class="row">${link(p)} <span>${esc(title)}</span></li>`).join('');
+      html += `<article class="card idx" data-kw="покажчик зміст розділ сторінка"><h3>Reference Guide</h3><ul class="index">${rows}</ul></article>`;
     }
     nav.innerHTML = menu;
     content.innerHTML = html + '</section>';

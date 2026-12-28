@@ -37,8 +37,8 @@ b{color:#fff}
 .note{background:#2a2416;border-radius:8px;padding:9px 12px;font-size:16.5px}
 .refs{margin-top:10px;font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ref{display:inline-block;font-size:13.5px;line-height:1;padding:5px 8px;border-radius:7px;border:1px solid var(--line);text-decoration:none;white-space:nowrap}
-.ref.r{color:var(--blue)}.ref.u{color:var(--green)}
-.inl .ref{font-size:12px;padding:3px 6px}
+.ref{color:var(--blue)}
+.legend a:not(.ref){color:var(--blue)}
 .own{font-size:13px;color:var(--amber)}
 ul.index{list-style:none;padding:0}
 .legend{font-size:16px}
@@ -56,5 +56,4 @@ mark{background:var(--amber);color:#111;border-radius:3px}
  .card{padding:12px 14px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}nav{transition:none}}
-.ref.off{opacity:.8;cursor:default}
 .load-error{color:var(--red)}
