@@ -21,14 +21,33 @@
     .sort((a, b) => a - b).map(link).join(' ');
   const inline = /\s*\(((?:[RU]\d+(?:,\s*)?)+)(\s+і моя порада)?\)/g;
   // **жирний**; посилання всередині тексту, як (R22, R44), переносяться в підпис картки
-  const md = s => esc(s)
+  let termTips = [];
+  const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\  const md = s => esc(s)
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-    .replace(inline, (_, list, own) => (own ? ' <span class="own">+ моя порада</span>' : ''));
+    .replace(inline, (_, list, own) => (own ? ' <span class="own">+ моя порада</span>' : ''));');
+  const md = (s, withTips = true) => {
+    let text = esc(s);
+    if (withTips && termTips.length) {
+      const pattern = new RegExp(
+        `(^|[^\\p{L}\\p{N}_])(${termTips.map(x => reEsc(x.t)).join('|')})(?=$|[^\\p{L}\\p{N}_])`,
+        'giu'
+      );
+      text = text.replace(pattern, (match, prefix, term) => {
+        const item = termTips.find(x => x.t.toLocaleLowerCase() === term.toLocaleLowerCase());
+        if (!item) return match;
+        const tip = esc([item.what, item.why].filter(Boolean).join(' '));
+        return `${prefix}<span class="term-tip" tabindex="0" role="button" aria-haspopup="true" aria-expanded="false" aria-label="${tip}" data-tip="${tip}">${term}</span>`;
+      });
+    }
+    return text
+      .replace(/\\*\\*(.+?)\\*\\*/g, '<b>$1</b>')
+      .replace(inline, (_, list, own) => (own ? ' <span class="own">+ моя порада</span>' : ''));
+  };
 
   const tags = { how: 'Інструкція', info: 'Довідка', err: 'Помилка' };
   const card = e => {
     let body;
-    if (e.k === 'term') body = `<p>${md(e.what)}</p><p class="why"><b>Навіщо:</b> ${md(e.why)}</p>`;
+    if (e.k === 'term') body = `<p>${md(e.what, false)}</p><p class="why"><b>Навіщо:</b> ${md(e.why, false)}</p>`;
     else {
       const list = e.k === 'how' ? 'ol' : 'ul';
       body = `<${list}>${(e.steps || e.items).map(x => `<li>${md(x)}</li>`).join('')}</${list}>`;
@@ -45,6 +64,9 @@
     const meta = await load('meta');
     sources = meta.sources;
     const sections = await Promise.all(meta.sections.map(load));
+    const glossary = sections.find(s => s.id === 'glossary');
+    termTips = (glossary?.entries || []).filter(e => e.t && e.what)
+      .sort((a, b) => b.t.length - a.t.length);
     let html = '', menu = '';
     for (const s of sections) {
       menu += `<a href="#${s.id}" data-s="${s.id}">${esc(s.title)}<span class="cnt">${s.entries.length}</span></a>`;
@@ -64,6 +86,30 @@
     }
     nav.innerHTML = menu;
     content.innerHTML = html + '</section>';
+    const closeTips = except => content.querySelectorAll('.term-tip.is-open').forEach(el => {
+      if (el !== except) {
+        el.classList.remove('is-open');
+        el.setAttribute('aria-expanded', 'false');
+      }
+    });
+    content.addEventListener('click', e => {
+      const tip = e.target.closest('.term-tip');
+      if (!tip) return;
+      const isOpen = tip.classList.contains('is-open');
+      closeTips(tip);
+      tip.classList.toggle('is-open', !isOpen);
+      tip.setAttribute('aria-expanded', String(!isOpen));
+      e.stopPropagation();
+    });
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.term-tip')) closeTips(null);
+    });
+    content.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeTips(null);
+        if (e.target.closest('.term-tip')) e.target.blur();
+      }
+    });
     window.initApp();
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   } catch (err) {
