@@ -89,7 +89,7 @@ window.initLearn = async function () {
 
   function navHtml(cur) {
     return `<a href="#learn" class="${cur ? '' : 'on'}">Усі модулі</a>` + modules.filter(m => m.file).map(m =>
-      `<div class="nav-head">${m.n}. ${esc(m.title)}</div>` + m.lessons.map(l =>
+      `<div class="nav-head">${m.n}. ${esc(m.title)}</div>` + m.lessons.filter(l => lessons[l.id]).map(l =>
         `<a href="#learn/${l.id}" class="${l.id === cur ? 'on' : ''}"><span>${l.id} ${esc(l.title)}</span><span class="cnt">${done.has(l.id) ? '✓' : ''}</span></a>`).join('')).join('');
   }
 
